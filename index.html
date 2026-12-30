@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestra agenda 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Caveat:wght@600&family=Pacifico&family=Playfair+Display:wght@600&family=Patrick+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--desk:#cfdcd8;--bar:#fff;--tx:#25323a;--ac:#8c2f5a;--ln:#b7c6c2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--desk:#1c282b;--bar:#27363a;--tx:#e8efed;--ac:#f09ac0;--ln:#45585c}}
+:root[data-theme=dark]{color-scheme:dark;--desk:#1c282b;--bar:#27363a;--tx:#e8efed;--ac:#f09ac0;--ln:#45585c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--tx);font:500 14px Quicksand,system-ui,sans-serif}
+header,.tools{background:var(--bar);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+h1{font:600 26px Caveat,cursive;color:var(--ac);margin:0 8px 0 0}
+button,select,input,.btn{font:inherit;color:var(--tx);background:var(--bar);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;cursor:pointer}
+input[type=color]{width:40px;height:34px;padding:2px}
+input[type=file]{display:none}
+button:focus-visible,.btn:focus-within{outline:2px solid var(--ac)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px}
+nav button{white-space:nowrap}
+nav .on{background:var(--ac);color:var(--bar);font-weight:700}
+#status{padding:0 8px;font-size:12px}
+#wrap{margin:10px auto;position:relative;overflow:hidden}
+#sheet{position:relative;transform-origin:0 0;overflow:hidden;color:#25323a;box-shadow:0 4px 18px #0004}
+#base{position:absolute;inset:0;padding:30px;display:flex;flex-direction:column}
+#base h2{margin:0 0 10px;font-size:2.8em;font-weight:600}
+#grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto;grid-auto-rows:1fr;border-left:1px solid #0003;border-top:1px solid #0003}
+#grid div{border-right:1px solid #0003;border-bottom:1px solid #0003;padding:3px;overflow:hidden;min-width:0;white-space:pre-wrap;word-break:break-word}
+#grid .d{cursor:pointer}
+#grid .d b{display:block;font-size:.85em}
+#grid .h{font-weight:700;text-align:center}
+.it{position:absolute;cursor:move;touch-action:none;user-select:none;line-height:1.15}
+.it img,.it video{width:100%;display:block;pointer-events:none}
+.it video{pointer-events:auto;padding:14px 0 0}
+.it.sel{outline:2px dashed #8c2f5a}
+.h1{display:none;position:absolute;right:-12px;bottom:-12px;width:26px;height:26px;border-radius:50%;background:#8c2f5a;cursor:nwse-resize}
+.sel .h1{display:block}
+dialog{border:1px solid var(--ln);border-radius:12px;background:var(--bar);color:var(--tx);width:min(92vw,360px)}
+textarea{width:100%;height:110px;font:inherit;background:var(--bar);color:var(--tx)}
+#stickers button{font-size:24px;padding:4px 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>Nuestra agenda 2027</h1>
+<button id="addText">Agregar texto</button>
+<button id="showSt">Stickers</button>
+<label class="btn" id="imgBtn">Subir foto<input type="file" id="img" accept="image/*"></label>
+<button id="song">Canción de la hoja</button>
+<a class="btn" id="play" target="_blank" rel="noopener" hidden>Escuchar canción</a>
+</header>
+<div class="tools" id="stickers" hidden></div>
+<div class="tools">
+<label>Hoja <input type="color" id="bg"></label>
+<label>Letra <input type="color" id="ink"></label>
+<select id="font" aria-label="Tipo de letra"><option>Quicksand</option><option>Caveat</option><option>Patrick Hand</option><option>Shadows Into Light</option><option>Pacifico</option><option>Playfair Display</option><option>Georgia</option></select>
+<select id="size" aria-label="Tamaño de hoja"><option value="700x990">Vertical (A4)</option><option value="990x700">Horizontal</option><option value="800x800">Cuadrada</option><option value="600x1066">Celular</option></select>
+<label>Tamaño de letra <input type="range" id="fs" min="10" max="22"></label>
+</div>
+<div class="tools" id="selbar" hidden>
+<button id="edit">Editar texto</button>
+<label>Color <input type="color" id="ic"></label>
+<select id="if" aria-label="Letra del texto"></select>
+<button id="rl">Girar ↺</button><button id="rr">Girar ↻</button>
+<button id="front">Al frente</button>
+<button id="del">Borrar elemento</button>
+</div>
+<nav id="nav"></nav>
+<div id="status" role="status">Cargando…</div>
+<button id="login" hidden>Entrar con Google</button>
+<div id="wrap"><div id="sheet"><div id="base"><h2 id="title"></h2><div id="grid"></div></div></div></div>
+<dialog id="dlg"><p id="dt"></p><textarea id="ta"></textarea><p><button id="ok">Guardar</button> <button id="no">Cancelar</button></p></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO DE FIREBASE ===== */
+const firebaseConfig = {
+  apiKey: "PEGA_AQUI",
+  authDomain: "PEGA_AQUI",
+  projectId: "PEGA_AQUI",
+  appId: "PEGA_AQUI"
+};
+const $=i=>document.getElementById(i);
+const M=['Portada','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+let db=null,page=0,pg={},items={},days={},sel=null,drag=null,unsubs=[],els={},scale=1;
+const DEF={bg:'#fdf3f6',ink:'#25323a',font:'Quicksand',size:'700x990',fs:13,song:''};
+const cfg=()=>({...DEF,...pg});
+const say=t=>$('status').textContent=t;
+const fail=e=>say('No se pudo guardar: '+(e&&e.message||'revisa tu permiso de edición'));
+
+/* almacenamiento: compartido (db) o solo en este navegador */
+let L={pages:{},items:{},days:{}};
+try{L=JSON.parse(localStorage.getItem('ag27'))||L}catch(e){}
+const saveL=()=>{try{localStorage.setItem('ag27',JSON.stringify(L))}catch(e){say('Sin espacio en este navegador')}};
+const queue={};
+function put(col,id,val){
+ if(!db){val?L[col][id]=val:delete L[col][id];saveL();return}
+ const k=col+'/'+id;
+ queue[k]=(queue[k]||Promise.resolve()).then(()=>val?db.doc(k).set(val):db.doc(k).delete()).catch(fail);
+}
+
+function setPage(n){
+ unsubs.forEach(u=>u&&u());unsubs=[];
+ page=n;pg={};items={};days={};sel=null;
+ Object.values(els).forEach(e=>e.remove());els={};
+ [...$('nav').children].forEach((b,i)=>b.className=i==n?'on':'');
+ const p='p'+n;
+ if(!db){
+  pg=L.pages[p]||{};
+  for(const[k,v]of Object.entries(L.items))if(v.p==p)items[k]={...v};
+  for(const[k,v]of Object.entries(L.days))if(v.p==p)days[k]=v.t;
+  render();return;
+ }
+ render();
+ const err=()=>say('No se pudo leer la agenda. Recarga la página.');
+ unsubs.push(db.doc('pages/'+p).onSnapshot(s=>{if(page!=n)return;pg=s.exists?{...s.data()}:{};render()},err));
+ unsubs.push(db.collection('items').where('p','==',p).onSnapshot(s=>{if(page!=n)return;
+  const next={};s.docs.forEach(d=>next[d.id]={...d.data()});
+  if(drag)next[drag.id]=items[drag.id];
+  items=next;render()},err));
+ unsubs.push(db.collection('days').where('p','==',p).onSnapshot(s=>{if(page!=n)return;days={};s.docs.forEach(d=>days[d.id]=d.data().t);render()},err));
+}
+
+function render(){
+ const c=cfg(),[w,h]=c.size.split('x').map(Number),s=$('sheet');
+ scale=Math.min(1,(document.body.clientWidth-16)/w);
+ s.style.cssText=`width:${w}px;height:${h}px;transform:scale(${scale});background:${c.bg};color:${c.ink};font-family:"${c.font}",cursive;font-size:${c.fs}px`;
+ $('wrap').style.cssText=`width:${w*scale}px;height:${h*scale}px`;
+ ['bg','ink','font','size','fs'].forEach(k=>{if(document.activeElement!=$(k))$(k).value=c[k]});
+ const link=/^https:\/\//.test(c.song);$('play').hidden=!link;if(link)$('play').href=c.song;
+ $('title').textContent=page?M[page]+' 2027':'Nuestro 2027';
+ const g=$('grid');g.textContent='';g.hidden=!page;
+ const cell=(cls,t)=>{const d=document.createElement('div');d.className=cls;d.textContent=t;g.append(d);return d};
+ if(page){
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(t=>cell('h',t));
+  const off=(new Date(2027,page-1,1).getDay()+6)%7,n=new Date(2027,page,0).getDate();
+  for(let i=0;i<off;i++)cell('','');
+  for(let i=1;i<=n;i++){
+   const k=`2027-${page}-${i}`,d=cell('d',days[k]||''),b=document.createElement('b');
+   b.textContent=i;d.prepend(b);
+   d.onclick=()=>ask(i+' de '+M[page],days[k]||'',t=>{t?days[k]=t:delete days[k];put('days',k,t?{p:'p'+page,t}:null);render()});
+  }
+ }
+ for(const id in els)if(!items[id]){els[id].remove();delete els[id]}
+ for(const id in items)draw(id);
+ if(!items[sel])sel=null;
+ bar();
+}
+
+function draw(id){
+ const o=items[id];let e=els[id];
+ if(!e){
+  e=els[id]=document.createElement('div');e.className='it';
+  let c;
+  if(o.type=='img'||o.type=='vid'){
+   c=document.createElement(o.type=='img'?'img':'video');
+   c.src=String(o.src).startsWith('data:')?o.src:'/_blob/'+encodeURIComponent(o.src);
+   if(o.type=='vid'){c.controls=true;c.playsInline=true}else c.alt='Foto';
+  }else c=document.createElement('span');
+  const hd=document.createElement('i');hd.className='h1';
+  e.append(c,hd);$('sheet').append(e);
+  e.onpointerdown=ev=>{
+   sel=id;for(const k in els)els[k].classList.toggle('sel',k==id);bar();
+   if(ev.target.tagName=='VIDEO')return;
+   ev.preventDefault();e.setPointerCapture(ev.pointerId);
+   drag={id,mode:ev.target==hd?'r':'m',x:ev.clientX,y:ev.clientY,o:{...items[id]}};
+  };
+  e.onpointermove=ev=>{
+   if(!drag||drag.id!=id)return;
+   const dx=(ev.clientX-drag.x)/scale,dy=(ev.clientY-drag.y)/scale,it=items[id];
+   if(drag.mode=='m'){it.x=drag.o.x+dx;it.y=drag.o.y+dy}else it.w=Math.max(30,drag.o.w+dx);
+   draw(id);
+  };
+  e.onpointerup=e.onpointercancel=()=>{if(drag){const d=drag;drag=null;if(items[d.id])put('items',d.id,items[d.id])}};
+ }
+ e.style.cssText=`left:${o.x}px;top:${o.y}px;width:${o.w}px;z-index:${o.z||1};transform:rotate(${o.r||0}deg)`;
+ if(o.type=='text'||o.type=='st'){
+  const t=e.firstChild;t.textContent=o.text;t.style.whiteSpace='pre-wrap';
+  e.style.fontSize=o.w/(o.type=='st'?1.3:8)+'px';
+  if(o.type=='text'){e.style.color=o.color;e.style.fontFamily=`"${o.font}",cursive`}
+ }
+ e.classList.toggle('sel',id==sel);
+}
+
+function bar(){
+ const o=items[sel];$('selbar').hidden=!o;if(!o)return;
+ const t=o.type=='text';
+ $('edit').hidden=$('if').hidden=$('ic').parentNode.hidden=!t;
+ if(t){$('if').value=o.font;$('ic').value=o.color}
+}
+function add(o){
+ const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ items[id]={p:'p'+page,x:80,y:120,r:0,z:Date.now()%1e7,...o};sel=id;put('items',id,items[id]);render();
+}
+function change(f){const o=items[sel];if(!o)return;f(o);put('items',sel,o);draw(sel)}
+function setCfg(k,v){pg={...cfg(),[k]:v};put('pages','p'+page,pg);render()}
+let done;
+function ask(title,val,cb){$('dt').textContent=title;$('ta').value=val;done=cb;$('dlg').showModal()}
+$('ok').onclick=()=>{$('dlg').close();done($('ta').value.trim())};
+$('no').onclick=()=>$('dlg').close();
+
+M.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>setPage(i);$('nav').append(b)});
+[...'❤️💕🌸🌷🌙⭐✨☀️🌈🦋🐱🐶🐻🍓🍰☕🎂🎁🎉🎵🎬✈️🏖️📚💪💍📌✅'.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].forEach(([s])=>{
+ const b=document.createElement('button');b.textContent=s;b.onclick=()=>add({type:'st',text:s,w:90});$('stickers').append(b)});
+$('if').innerHTML=$('font').innerHTML;
+$('showSt').onclick=()=>$('stickers').hidden=!$('stickers').hidden;
+$('addText').onclick=()=>ask('Escribe tu texto','',t=>t&&add({type:'text',text:t,w:240,color:cfg().ink,font:cfg().font}));
+$('song').onclick=()=>ask('Pega el enlace de Spotify o YouTube (empieza con https://)',cfg().song,t=>setCfg('song',t));
+['bg','ink','font','size','fs'].forEach(k=>$(k).onchange=e=>setCfg(k,k=='fs'?+e.target.value:e.target.value));
+$('edit').onclick=()=>{const id=sel;ask('Editar texto',items[id].text,t=>{if(t&&items[id]){sel=id;change(o=>o.text=t)}})};
+$('ic').onchange=e=>change(o=>o.color=e.target.value);
+$('if').onchange=e=>change(o=>o.font=e.target.value);
+$('rl').onclick=()=>change(o=>o.r=(o.r||0)-10);
+$('rr').onclick=()=>change(o=>o.r=(o.r||0)+10);
+$('front').onclick=()=>change(o=>o.z=Date.now()%1e7);
+$('del').onclick=()=>{if(!sel)return;put('items',sel,null);delete items[sel];sel=null;render()};
+
+/* las fotos se reducen para caber en la base de datos (máx. 1 MB por elemento) */
+async function toData(f){
+ const b=await createImageBitmap(f);
+ for(let max=900;max>=300;max-=200){
+  const k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+  let u=c.toDataURL('image/webp',.8);
+  if(!u.startsWith('data:image/webp'))u=f.type=='image/png'?c.toDataURL():c.toDataURL('image/jpeg',.8);
+  if(u.length<700000)return u;
+ }
+ throw Error('la imagen es demasiado pesada');
+}
+$('img').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const n=page;say('Subiendo…');
+ try{const src=await toData(f);if(n!=page)setPage(n);add({type:'img',src,w:260});say('Foto agregada')}
+ catch(x){say('No se pudo subir: '+x.message)}
+};
+addEventListener('resize',()=>{if(!drag)render()});
+
+if(firebaseConfig.apiKey=='PEGA_AQUI'){
+ say('Modo de prueba: falta configurar Firebase; solo se guarda en este navegador');setPage(0);
+}else{
+ firebase.initializeApp(firebaseConfig);
+ const auth=firebase.auth();
+ db=firebase.firestore();
+ $('login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say('No se pudo entrar: '+e.message));
+ auth.onAuthStateChanged(u=>{
+  $('login').hidden=!!u;
+  document.querySelectorAll('header,.tools,nav,#wrap').forEach(x=>x.style.visibility=u?'':'hidden');
+  if(u){say('Agenda compartida: los cambios se guardan solos');setPage(page)}
+  else{unsubs.forEach(f=>f());unsubs=[];say('Entra con tu cuenta para ver la agenda')}
+ });
+}
+</script>
+</body>
+</html>
